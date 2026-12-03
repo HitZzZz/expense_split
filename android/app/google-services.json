@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "66766340525",
+    "project_id": "expense-split-2b4e",
+    "storage_bucket": "expense-split-2b4e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:66766340525:android:f9eec88785edf381abe124",
+        "android_client_info": {
+          "package_name": "com.expensesplit.expense_split"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "66766340525-kq6mrfshevf2664i9e42nseajhdotej9.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAOdu25peKfVM0dQY3fokrunLLMnBD9ggQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "66766340525-kq6mrfshevf2664i9e42nseajhdotej9.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

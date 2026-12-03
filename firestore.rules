@@ -1,0 +1,74 @@
+rules_version = '2';
+
+// Security rules: only members of a group can read or change its data.
+// Deploy: paste into Firebase console > Firestore > Rules, or run
+//   firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isMember(groupId) {
+      return signedIn() && request.auth.uid in
+        get(/databases/$(database)/documents/groups/$(groupId)).data.memberIds;
+    }
+
+    // Registered mobile numbers: phones/{+919876543210} -> { uid, name }.
+    // The document id IS the number, so each number can exist only once,
+    // and only the account registered with that number can claim it
+    // (login id "919876543210@phone.expensesplit.app", or an SMS-verified
+    // phone number if phone sign-in is ever enabled).
+    // Signed-in users may look up one number to add that person to a group.
+    function ownsNumber(phone) {
+      return request.auth.token.get('phone_number', '') == phone
+        || request.auth.token.get('email', '')
+             == phone.replace('[+]', '') + '@phone.expensesplit.app';
+    }
+
+    match /phones/{phone} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && ownsNumber(phone)
+        && request.resource.data.uid == request.auth.uid;
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid;
+    }
+
+    // Join code -> group id. Anyone signed in may look up a single code
+    // (not list them all). Codes are created once and never changed.
+    match /joinCodes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.createdBy == request.auth.uid;
+    }
+
+    match /groups/{groupId} {
+      allow read: if signedIn() && request.auth.uid in resource.data.memberIds;
+
+      allow create: if signedIn()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.memberIds == [request.auth.uid];
+
+      allow update: if signedIn() && (
+        // Members can edit the group.
+        request.auth.uid in resource.data.memberIds
+        // A non-member (who knows the join code) may only add themselves.
+        || (
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['memberIds', 'members'])
+          && request.resource.data.memberIds.toSet()
+            == resource.data.memberIds.toSet().union([request.auth.uid].toSet())
+          && request.resource.data.members.diff(resource.data.members)
+            .affectedKeys().hasOnly([request.auth.uid])
+        )
+      );
+
+      match /expenses/{expenseId} {
+        allow read, write: if isMember(groupId);
+      }
+    }
+  }
+}
