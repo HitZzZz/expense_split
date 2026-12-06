@@ -609,7 +609,7 @@ void showInvite(BuildContext context, Group group) {
           FilledButton.icon(
             onPressed: () {
               Clipboard.setData(ClipboardData(
-                  text: 'Join my group "${group.name}" on Expense Split '
+                  text: 'Join my group "${group.name}" on Hisaab '
                       'with code ${group.joinCode}'));
               Navigator.pop(sheet);
               showMessage('Invite copied — paste it in WhatsApp or SMS',

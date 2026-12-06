@@ -1,4 +1,4 @@
-# Expense Split
+# Hisaab
 
 A Flutter app for splitting group expenses, synced live across phones, using
 **Firebase Cloud Firestore**, a free realtime database.

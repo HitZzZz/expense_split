@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../logic/phone.dart';
 import '../services/repo.dart';
@@ -120,11 +121,41 @@ class AccountTab extends StatelessWidget {
               ),
             ]),
           ),
-          const SizedBox(height: 24),
-          Center(
-            child: Text('Expense Split · v1.0',
-                style: TextStyle(color: c.muted, fontSize: 12)),
+          // ---- about ----
+          const SectionTitle('About'),
+          Card(
+            child: Column(children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(children: [
+                  const AppLogo(size: 52),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Hisaab',
+                            style: TextStyle(
+                                fontSize: 17, fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 2),
+                        Text('Version 1.0 · Split bills with friends',
+                            style: TextStyle(color: c.muted, fontSize: 12.5)),
+                      ],
+                    ),
+                  ),
+                ]),
+              ),
+              const Divider(indent: 16, endIndent: 16),
+              ListTile(
+                leading: const Icon(Icons.code_rounded),
+                title: const Text('View on GitHub'),
+                subtitle: const Text('github.com/HitZzZz/expense_split'),
+                trailing: const Icon(Icons.open_in_new_rounded, size: 20),
+                onTap: () => _openGitHub(),
+              ),
+            ]),
           ),
+          const SizedBox(height: 16),
         ],
       ),
     );
@@ -175,4 +206,12 @@ class _ModeTile extends StatelessWidget {
       ),
     );
   }
+}
+
+const githubUrl = 'https://github.com/HitZzZz/expense_split';
+
+Future<void> _openGitHub() async {
+  final ok = await launchUrl(Uri.parse(githubUrl),
+      mode: LaunchMode.externalApplication);
+  if (!ok) showMessage('Could not open $githubUrl');
 }

@@ -20,18 +20,18 @@ Future<void> main() async {
   await ThemeController.load();
   // Draw behind the status and navigation bars (edge-to-edge).
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  runApp(const ExpenseSplitApp());
+  runApp(const HisaabApp());
 }
 
-class ExpenseSplitApp extends StatelessWidget {
-  const ExpenseSplitApp({super.key});
+class HisaabApp extends StatelessWidget {
+  const HisaabApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: ThemeController.instance,
       builder: (context, mode, _) => MaterialApp(
-        title: 'Expense Split',
+        title: 'Hisaab',
         debugShowCheckedModeBanner: false,
         scaffoldMessengerKey: messengerKey,
         theme: buildTheme(Brightness.light),

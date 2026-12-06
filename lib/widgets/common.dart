@@ -412,3 +412,29 @@ Future<String?> askText(BuildContext context,
   final text = ctrl.text.trim();
   return ok == true && text.isNotEmpty ? text : null;
 }
+
+/// The Hisaab logo as a rounded app tile.
+class AppLogo extends StatelessWidget {
+  const AppLogo({super.key, this.size = 72});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(size * 0.26),
+          boxShadow: [
+            BoxShadow(
+                color: const Color(0xFF0753EE).withOpacity(0.28),
+                blurRadius: size * 0.25,
+                offset: Offset(0, size * 0.1)),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(size * 0.26),
+          child: Image.asset('assets/icon/icon.png',
+              width: size, height: size, filterQuality: FilterQuality.medium),
+        ),
+      );
+}

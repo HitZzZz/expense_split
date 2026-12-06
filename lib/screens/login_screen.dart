@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../logic/phone.dart';
 import '../services/repo.dart';
+import '../widgets/common.dart';
 
 /// Free sign-in: mobile number + password. Each number can be registered
 /// only once; registering a taken number asks you to sign in instead.
@@ -114,23 +115,15 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Center(
-                      child: Container(
-                        width: 80,
-                        height: 80,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [scheme.primary, scheme.tertiary],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        child: Icon(Icons.call_split_rounded,
-                            size: 42, color: scheme.onPrimary),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
+                    const Center(child: AppLogo(size: 96)),
+                    const SizedBox(height: 14),
+                    Text('Hisaab',
+                        textAlign: TextAlign.center,
+                        style: text.titleMedium?.copyWith(
+                            color: scheme.primary,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.5)),
+                    const SizedBox(height: 18),
                     Text(
                       _register ? 'Create your account' : 'Welcome back',
                       textAlign: TextAlign.center,
@@ -257,7 +250,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         Text(_register
                             ? 'Already registered?'
-                            : 'New to Expense Split?'),
+                            : 'New to Hisaab?'),
                         TextButton(
                           onPressed: _busy ? null : _toggleMode,
                           child:

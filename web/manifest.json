@@ -1,11 +1,11 @@
 {
-    "name": "expense_split",
-    "short_name": "expense_split",
+    "name": "Hisaab",
+    "short_name": "Hisaab",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0753EE",
+    "theme_color": "#0753EE",
+    "description": "Hisaab - split bills with friends.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
