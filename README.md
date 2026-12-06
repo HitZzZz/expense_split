@@ -98,6 +98,14 @@
 | Dev tools | `flutter_launcher_icons`, `flutter_lints`, `flutter_test` |
 | Firebase cost | Free Spark plan: 1 GiB storage, 50k reads and 20k writes per day |
 
+## Download
+
+The Android release build is in
+[`releases/hisaab-v1.0.apk`](releases/hisaab-v1.0.apk). Copy it to a phone
+and open it to install (allow "Install unknown apps" when asked). It shows
+real AdMob ads. It is signed with the debug key for now, so it is for testing
+only, not the Play Store.
+
 ## Getting started
 
 You need Flutter 3.24+ and, for Android, Android Studio.
