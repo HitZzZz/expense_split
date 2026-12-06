@@ -1,96 +1,226 @@
-# Hisaab
+<p align="center">
+  <img src="assets/icon/icon.png" width="120" alt="Hisaab logo" />
+</p>
 
-A Flutter app for splitting group expenses, synced live across phones, using
-**Firebase Cloud Firestore**, a free realtime database.
+<h1 align="center">Hisaab</h1>
+
+<p align="center">
+  Split bills with friends. Every phone in the group stays in sync, in real time.<br/>
+  Built with <b>Flutter</b> and <b>Firebase Cloud Firestore</b> on the free plan.
+</p>
+
+---
+
+## Contents
+- [Features](#features)
+- [Screens](#screens)
+- [Tech stack](#tech-stack)
+- [Getting started](#getting-started)
+- [Firebase setup](#firebase-setup-one-time)
+- [Project layout](#project-layout)
+- [Data model and security](#data-model-and-security)
+- [Progress log](#progress-log)
+- [Known limitations](#known-limitations)
+- [Ideas for next steps](#ideas-for-next-steps)
 
 ## Features
-- **Realtime sync:** add an expense on one phone and it shows up on every
-  other member's phone within about a second.
-- **Works offline:** changes are saved locally and sync when you're back online.
-- **Mobile number + password login (free):** each number can be registered
-  only once. Registering a taken number says so and asks you to sign in.
-- **Groups with a 6-letter join code** to invite friends.
-- **Members without the app** ("guests") can still be part of splits.
-- **Split equally** (pick who's included) or **by exact amounts**.
-- **Balances** show who owes what, plus the fewest payments needed to settle up.
-  Tap **Mark paid** to record a payment.
-- Edit an expense by tapping it. Delete it by swiping left.
+
+**Accounts**
+- Sign up and sign in with a **mobile number and password**. No SMS is sent,
+  so this works on Firebase's free plan.
+- **One account per mobile number.** Registering a number that is already
+  taken shows *"This mobile number is already registered. Please sign in
+  instead."*
+- Works on any device; sign in with the same number to get your groups back.
+
+**Groups**
+- Create a group (trip, flat, dinner…) and pick a currency: ₹, $, € or £.
+- Invite friends with a **6-letter join code**, or copy a ready-made invite
+  message for WhatsApp/SMS.
+- **Add a registered user by mobile number.**
+- Add people who don't use the app as **guests**, so they can still be part
+  of splits.
+
+**Expenses**
+- Split **equally** between selected people, or by **exact amounts**.
+- **Categories** with icons (Food, Groceries, Travel, Stay, Home, Shopping,
+  Fun, Other). The category is guessed from the description, e.g. "Uber" → Travel.
+- Tap an expense to edit it; swipe left to delete it.
 - Amounts are stored as whole paise/cents, so there are no rounding errors.
 
-## Why Firestore
-The Spark plan is free with no credit card: 1 GiB storage, 50k reads and 20k
-writes per day. That's far more than a group-expense app needs. Firestore pushes
-changes to listening devices, and FlutterFire supports it officially on
-Android, iOS and web.
+**Balances**
+- See who owes whom in each group and overall.
+- **Settle up** suggests the fewest payments needed to clear all debts.
+  Recording a payment updates everyone's balance.
+- **Activity** feed of the latest expenses and payments across all groups.
 
-## Firebase setup (one time, ~10 minutes)
+**Sync**
+- **Realtime:** changes appear on other members' phones within a second or two.
+- **Offline:** changes are saved on the phone and sync when it's back online.
 
-1. **Create a project** at <https://console.firebase.google.com>. Click
-   *Add project* and give it any name. Google Analytics is optional.
-2. **Enable Email/Password sign-in:** go to *Build → Authentication → Get started →
-   Sign-in method → Email/Password → Enable*. The app uses the mobile number
-   as the login id. No SMS is sent, so it stays free.
-3. **Create the database:** go to *Build → Firestore Database → Create database*,
-   pick a location near you (e.g. `asia-south1` Mumbai) and choose
-   **production mode**.
-4. **Paste the security rules:** in *Firestore → Rules*, replace everything
-   with the contents of [`firestore.rules`](firestore.rules) and click
-   *Publish*. You can also run `firebase deploy --only firestore:rules`.
-5. **Connect the app.** In this folder, run:
+**Look and feel**
+- Modern Material 3 design with the **Inter** font, rounded cards, avatars
+  and colour-coded amounts (green = you get back, red = you owe).
+- **Light and dark mode:** choose System, Light or Dark in Account →
+  Appearance. The choice is remembered on the device.
+- Bottom navigation: **Groups**, **Activity**, **Account**.
+- Custom **Hisaab app icon** on Android (adaptive icon), iOS and web.
+
+## Screens
+
+| Screen | What it shows |
+| --- | --- |
+| Login | Sign in or create an account with mobile number + password |
+| Groups (home) | Overall balance card, your groups with your balance in each |
+| Group | Total spent, your share, members; Expenses and Balances tabs |
+| Add / edit expense | Amount, description, category, who paid, how to split |
+| Activity | Latest expenses and payments from every group, grouped by day |
+| Account | Profile, appearance (light/dark), about, GitHub link, sign out |
+
+## Tech stack
+
+| Part | Used |
+| --- | --- |
+| App | Flutter 3.24 (Dart 3.5), Material 3 |
+| Database | Cloud Firestore (realtime listeners, offline cache) |
+| Sign-in | Firebase Authentication (Email/Password, with the mobile number as the login id) |
+| Packages | `firebase_core`, `firebase_auth`, `cloud_firestore`, `google_fonts`, `shared_preferences`, `url_launcher` |
+| Dev tools | `flutter_launcher_icons`, `flutter_lints`, `flutter_test` |
+| Firebase cost | Free Spark plan: 1 GiB storage, 50k reads and 20k writes per day |
+
+## Getting started
+
+You need Flutter 3.24+ and, for Android, Android Studio.
+
+```powershell
+flutter pub get
+flutter run              # on a connected Android phone or emulator
+flutter run -d chrome    # in the browser
+```
+
+**To see the realtime sync,** run it on a phone and in Chrome at the same
+time. Create a group on one, open **Invite** to get the code, join on the
+other, then add expenses.
+
+Run the tests:
+```powershell
+flutter test
+```
+They cover equal splitting, balances, settle-up suggestions, money parsing,
+phone-number checks and category guessing.
+
+Regenerate the app icons after changing the logo in `assets/icon/`:
+```powershell
+dart run flutter_launcher_icons
+```
+
+## Firebase setup (one time)
+
+The repository is already connected to the Firebase project
+`expense-split-2b4e`. To use **your own** project instead:
+
+1. Create a project at <https://console.firebase.google.com>.
+2. **Authentication → Sign-in method → Email/Password → Enable.**
+3. **Firestore Database → Create database**, production mode, a location near
+   you (e.g. `asia-south1` Mumbai).
+4. Publish the security rules:
+   ```powershell
+   firebase deploy --only firestore:rules
+   ```
+   (or paste [`firestore.rules`](firestore.rules) into Firestore → Rules).
+5. Connect the app:
    ```powershell
    npm install -g firebase-tools
    firebase login
    dart pub global activate flutterfire_cli
    flutterfire configure
    ```
-   Pick your project and the platforms you want (android, ios, web). This
-   replaces `lib/firebase_options.dart` and adds `google-services.json`.
-   If `flutterfire` isn't found, add
+   This rewrites `lib/firebase_options.dart` and
+   `android/app/google-services.json`. If `flutterfire` isn't found, add
    `%LOCALAPPDATA%\Pub\Cache\bin` to your PATH.
 
-## Run
-
-```powershell
-flutter pub get
-flutter run              # connected Android phone / emulator
-flutter run -d chrome    # in the browser
-```
-
-**To try multi-device sync**, run it in Chrome and on a phone at the same time.
-Create a group on one, tap the share icon to get the code, join on the other,
-and add expenses.
-
-## Tests
-```powershell
-flutter test
-```
-Covers equal splitting, balances, settle-up suggestions and money parsing.
-
 ## Project layout
+
 ```
 lib/
-  main.dart                  Firebase init, anonymous sign-in, routing
-  models/group.dart          Group (members, join code, currency)
-  models/expense.dart        Expense / payment (amounts in paise)
-  logic/balances.dart        net balances, settle-up, equal split
-  logic/money.dart           format / parse amounts
-  services/repo.dart         all Firestore reads/writes (live streams)
-  screens/                   name, groups list, group (tabs), add/edit expense
-firestore.rules              security rules: only members can see a group
+  main.dart                    Firebase init, theme, login → name → home routing
+  theme.dart                   light/dark themes, app colours, saved theme choice
+  firebase_options.dart        generated by flutterfire configure
+  models/
+    group.dart                 group: members, join code, currency
+    expense.dart               expense or payment, category, shares (in paise)
+  logic/
+    balances.dart              net balances, settle-up, equal split
+    money.dart                 format / parse amounts
+    phone.dart                 mobile number checks and formatting
+    categories.dart            expense categories and auto-guessing
+  services/
+    repo.dart                  all Firebase reads/writes and sign-in
+    home_data.dart             live data shared by the Groups and Activity tabs
+  screens/
+    login_screen.dart          sign in / create account
+    name_screen.dart           set or change your name
+    home_screen.dart           bottom navigation shell
+    groups_screen.dart         home tab: balance card, groups, create/join
+    group_screen.dart          one group: expenses, balances, members, invite
+    add_expense_screen.dart    add / edit an expense
+    activity_screen.dart       activity feed
+    account_screen.dart        profile, appearance, about, sign out
+  widgets/common.dart          avatars, cards, pills, dialogs, logo
+assets/icon/                   logo source and generated icon layers
+test/                          unit tests
+firestore.rules                database security rules
 ```
 
-Firestore data:
+## Data model and security
+
 ```
-joinCodes/{CODE}                 { groupId }
-groups/{groupId}                 { name, currency, joinCode, memberIds[], members{id: name} }
-groups/{groupId}/expenses/{id}   { title, amount, paidBy, shares{id: amount}, isSettlement, createdAt }
+phones/{+919876543210}           { uid, name }          one document per registered number
+joinCodes/{CODE}                 { groupId, createdBy }
+groups/{groupId}                 { name, currency, joinCode, createdBy,
+                                   memberIds[], members{id: name} }
+groups/{groupId}/expenses/{id}   { title, amount, paidBy, shares{id: amount},
+                                   category, isSettlement, createdAt, createdBy }
 ```
 
-## Good to know
-- Anonymous accounts belong to the install. If someone uninstalls the app or
-  clears its data, they come back as a new user and have to rejoin with the
-  code. Their old entries stay under their old name. To keep accounts across
-  devices, add Google or email sign-in later and link it to the anonymous
-  account (`linkWithCredential`).
-- Android Studio 2024.2+ ships Java 21. Because of that, Gradle is set to 8.7
-  and the Android Gradle Plugin to 8.3.2.
+The [security rules](firestore.rules) make sure that:
+- only members of a group can read or change it and its expenses;
+- someone who isn't a member can only add **themselves**, using a join code;
+- a phone-number record can only be created by the account registered with
+  that number, and each number can exist only once.
+
+## Progress log
+
+| Step | What was done |
+| --- | --- |
+| 1. First version | Flutter app with Firestore realtime sync, groups, join codes, guests, equal/exact splits, balances and settle-up. Unit tests for the money logic. |
+| 2. Firebase project | Created `expense-split-2b4e`, Firestore in `asia-south1`, rules deployed, app connected with FlutterFire. Raised Android minSdk to 23 and moved to Gradle 8.7 / AGP 8.3.2 for Java 21. |
+| 3. Mobile login + UI v2 | Unique mobile-number accounts, add members by number, expense categories, redesigned screens. Tried SMS OTP first, but Firebase only sends SMS on the paid Blaze plan. |
+| 4. Free login | Switched to mobile number + password (Email/Password provider) so it stays free; uniqueness enforced by Firebase Auth and the security rules. |
+| 5. Modern UI + dark mode | Inter font, full light/dark themes with a saved System/Light/Dark choice, bottom navigation, Activity feed, Account tab, animations and haptics. |
+| 6. Git | Repository created and pushed to GitHub. |
+| 7. Hisaab branding | Renamed the app to **Hisaab** on every platform, new logo as the app icon (adaptive on Android), logo on the login screen, About card with a GitHub link. |
+
+## Known limitations
+
+- **Numbers aren't verified by SMS.** Whoever registers a number first owns
+  it. Adding SMS OTP needs the Firebase Blaze plan (paid per SMS).
+- **No "forgot password" yet.** A password can be reset or the account
+  deleted from the Firebase console (Authentication → Users).
+- Group members' names are copied into each group, so a renamed user updates
+  only the groups they're currently in.
+- The internal Android package id is still `com.expensesplit.expense_split`,
+  because changing it would require re-registering the app in Firebase.
+
+## Ideas for next steps
+
+- Password reset (e.g. via a recovery email or admin flow)
+- Receipts: attach a photo to an expense
+- Split by percentage or shares
+- Monthly summary and charts per category
+- Push notifications when someone adds an expense
+- Play Store release build with a signing key
+
+---
+
+Source: <https://github.com/HitZzZz/expense_split>
