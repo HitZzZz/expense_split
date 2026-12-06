@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "66766340525-n9irlrgeonoc5g4k4fu3qncngvm4bp29.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.expensesplit.expense_split",
+            "certificate_hash": "90f3005baa18c5246b19e9db3b1f3e64c8c13d81"
+          }
+        },
+        {
           "client_id": "66766340525-kq6mrfshevf2664i9e42nseajhdotej9.apps.googleusercontent.com",
           "client_type": 3
         }

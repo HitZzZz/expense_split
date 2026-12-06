@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../models/expense.dart';
 import '../models/group.dart';
@@ -97,16 +98,28 @@ class Repo {
   /// My Google account email, lower-case.
   String? get myEmail => _auth.currentUser?.email?.toLowerCase();
 
+  final _google = GoogleSignIn(scopes: ['email']);
+
   /// Opens the Google account picker and signs in. Returns false if the user
   /// closed the picker.
+  ///
+  /// Android/iOS use the phone's own account picker (google_sign_in), so no
+  /// browser opens. Web uses a Firebase popup.
   Future<bool> signInWithGoogle() async {
-    final provider = GoogleAuthProvider()
-      ..addScope('email')
-      ..setCustomParameters({'prompt': 'select_account'});
     try {
-      final cred = kIsWeb
-          ? await _auth.signInWithPopup(provider)
-          : await _auth.signInWithProvider(provider);
+      final UserCredential cred;
+      if (kIsWeb) {
+        final provider = GoogleAuthProvider()
+          ..addScope('email')
+          ..setCustomParameters({'prompt': 'select_account'});
+        cred = await _auth.signInWithPopup(provider);
+      } else {
+        final account = await _google.signIn();
+        if (account == null) return false; // picker closed
+        final tokens = await account.authentication;
+        cred = await _auth.signInWithCredential(GoogleAuthProvider.credential(
+            idToken: tokens.idToken, accessToken: tokens.accessToken));
+      }
       final user = cred.user!;
       await _saveProfile(user.uid, user.email, user.displayName);
       return true;
@@ -128,7 +141,14 @@ class Repo {
         SetOptions(merge: true));
   }
 
-  Future<void> signOut() => _auth.signOut();
+  Future<void> signOut() async {
+    if (!kIsWeb) {
+      try {
+        await _google.signOut(); // so the account picker shows next time
+      } catch (_) {}
+    }
+    await _auth.signOut();
+  }
 
   /// Updates my display name everywhere: auth profile, my email record and
   /// each of my groups.

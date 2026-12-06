@@ -72,8 +72,8 @@
   screen (Android and iOS only; there are no ads on web).
 - Banners fit the screen width and take no space until an ad loads, so the
   app still works offline.
-- For now the app uses Google's **test ad IDs**, which show a "Test Ad"
-  label. See [AdMob setup](#admob-setup) to earn real revenue.
+- Release builds show **real ads** from Hisaab's AdMob account. Debug builds
+  show Google's "Test Ad" banner. See [AdMob setup](#admob-setup).
 
 ## Screens
 
@@ -92,9 +92,9 @@
 | --- | --- |
 | App | Flutter 3.24 (Dart 3.5), Material 3 |
 | Database | Cloud Firestore (realtime listeners, offline cache) |
-| Sign-in | Firebase Authentication with the Google provider |
+| Sign-in | Firebase Authentication + `google_sign_in` (native Google account picker) |
 | Ads | Google AdMob adaptive banners |
-| Packages | `firebase_core`, `firebase_auth`, `cloud_firestore`, `google_mobile_ads`, `google_fonts`, `shared_preferences`, `url_launcher` |
+| Packages | `firebase_core`, `firebase_auth`, `cloud_firestore`, `google_sign_in`, `google_mobile_ads`, `google_fonts`, `shared_preferences`, `url_launcher` |
 | Dev tools | `flutter_launcher_icons`, `flutter_lints`, `flutter_test` |
 | Firebase cost | Free Spark plan: 1 GiB storage, 50k reads and 20k writes per day |
 
@@ -153,20 +153,22 @@ The repository is already connected to the Firebase project
 
 ## AdMob setup
 
-The app ships with Google's **test** IDs, which are safe to use while
-developing. Never tap your own real ads: AdMob can suspend accounts for it.
+Hisaab's own AdMob app and banner unit are set up for **Android**:
+- App ID: `AndroidManifest.xml` (`com.google.android.gms.ads.APPLICATION_ID`)
+- Banner unit: [`lib/services/ads.dart`](lib/services/ads.dart)
 
-To show real ads:
-1. Create an account at <https://admob.google.com>, add the app (Android,
-   and iOS if needed) and create a **Banner** ad unit.
-2. Put the **app ID** (it contains `~`) in
-   `android/app/src/main/AndroidManifest.xml`
-   (`com.google.android.gms.ads.APPLICATION_ID`) and in
-   `ios/Runner/Info.plist` (`GADApplicationIdentifier`).
-3. Put the **banner ad unit IDs** (they contain `/`) in
-   [`lib/services/ads.dart`](lib/services/ads.dart).
-4. Before publishing on the Play Store, add a privacy policy. EU and UK
-   users also need a consent message (AdMob → Privacy & messaging).
+**Release builds** (`flutter build appbundle`) show real ads. **Debug
+builds** (`flutter run`) show Google's "Test Ad" banner, so your own taps
+never count as invalid clicks. Never tap real ads in your own app: AdMob can
+suspend accounts for it.
+
+Still to do:
+- **iOS** uses Google's test IDs. Add an iOS app in AdMob and put its IDs in
+  `ios/Runner/Info.plist` (`GADApplicationIdentifier`) and `ads.dart`.
+- Before publishing on the Play Store, add a privacy policy and link the app
+  to its store listing in AdMob. EU and UK users also need a consent message
+  (AdMob → Privacy & messaging).
+- New AdMob apps can take a few hours, sometimes days, to start serving ads.
 
 ## Project layout
 
@@ -229,7 +231,8 @@ The [security rules](firestore.rules) make sure that:
 | 5. Modern UI + dark mode | Inter font, full light/dark themes with a saved System/Light/Dark choice, bottom navigation, Activity feed, Account tab, animations and haptics. |
 | 6. Git | Repository created and pushed to GitHub. |
 | 7. Hisaab branding | Renamed the app to **Hisaab** on every platform, new logo as the app icon (adaptive on Android), logo on the login screen, About card with a GitHub link. |
-| 8. Google sign-in + ads | Replaced mobile number + password with **Sign in with Google** (Firebase's Google provider, no extra package). Members are now added by Gmail address (`emails/{email}` in Firestore, with matching rules). Added **AdMob** adaptive banners using test IDs. |
+| 8. Google sign-in + ads | Replaced mobile number + password with **Sign in with Google** (Firebase's Google provider). Members are now added by Gmail address (`emails/{email}` in Firestore, with matching rules). Added **AdMob** adaptive banners. |
+| 9. Native picker + real ads | Sign-in now uses the phone's own **"Choose an account"** popup (`google_sign_in`) instead of a browser tab. Refreshed `google-services.json` with the Android OAuth client. Set Hisaab's real AdMob app ID and banner unit (debug builds still show test ads). |
 
 ## Known limitations
 
@@ -239,7 +242,7 @@ The [security rules](firestore.rules) make sure that:
 - **Release builds need their own SHA-1.** For Google sign-in to work in a
   signed Play Store build, add the release SHA-1 (and the Play App Signing
   SHA-1) in Firebase project settings.
-- Ads use **test IDs** until real AdMob IDs are added.
+- On iOS, ads use Google's **test IDs** until an iOS app is added in AdMob.
 - Group members' names are copied into each group, so a renamed user updates
   only the groups they're currently in.
 - The internal Android package id is still `com.expensesplit.expense_split`,
@@ -247,7 +250,7 @@ The [security rules](firestore.rules) make sure that:
 
 ## Ideas for next steps
 
-- Real AdMob IDs and a consent (UMP) message for release
+- AdMob consent (UMP) message and an iOS AdMob app for release
 - Receipts: attach a photo to an expense
 - Split by percentage or shares
 - Monthly summary and charts per category

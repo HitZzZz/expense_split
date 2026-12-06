@@ -4,13 +4,14 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 /// Google AdMob banner ads (Android and iOS only; nothing on web).
 ///
-/// The ids below are Google's official TEST ids. They always show a
-/// "Test Ad" banner and are safe while developing. Before a Play Store
-/// release, create an app + banner ad unit at https://admob.google.com and
-/// replace both the ids here and the app id in AndroidManifest.xml /
-/// ios/Runner/Info.plist.
+/// Android uses Hisaab's own AdMob app (AndroidManifest.xml) and banner unit
+/// in release builds; debug builds show Google's "Test Ad" banner. iOS still
+/// uses Google's test ids until an iOS app is added in AdMob.
 class Ads {
-  static const _androidBanner = 'ca-app-pub-3940256099942544/9214589741';
+  // Hisaab's real banner unit. Debug builds use Google's test unit instead so
+  // your own taps never count as invalid clicks.
+  static const _androidBanner = 'ca-app-pub-3577606735220194/9106654543';
+  static const _androidTestBanner = 'ca-app-pub-3940256099942544/9214589741';
   static const _iosBanner = 'ca-app-pub-3940256099942544/2435281174';
 
   static bool get supported =>
@@ -19,7 +20,9 @@ class Ads {
           defaultTargetPlatform == TargetPlatform.iOS);
 
   static String get bannerUnitId =>
-      defaultTargetPlatform == TargetPlatform.iOS ? _iosBanner : _androidBanner;
+      defaultTargetPlatform == TargetPlatform.iOS
+          ? _iosBanner
+          : (kReleaseMode ? _androidBanner : _androidTestBanner);
 
   /// Call once at startup. Does not block the app if it fails.
   static Future<void> init() async {
