@@ -15,22 +15,14 @@ service cloud.firestore {
         get(/databases/$(database)/documents/groups/$(groupId)).data.memberIds;
     }
 
-    // Registered mobile numbers: phones/{+919876543210} -> { uid, name }.
-    // The document id IS the number, so each number can exist only once,
-    // and only the account registered with that number can claim it
-    // (login id "919876543210@phone.expensesplit.app", or an SMS-verified
-    // phone number if phone sign-in is ever enabled).
-    // Signed-in users may look up one number to add that person to a group.
-    function ownsNumber(phone) {
-      return request.auth.token.get('phone_number', '') == phone
-        || request.auth.token.get('email', '')
-             == phone.replace('[+]', '') + '@phone.expensesplit.app';
-    }
-
-    match /phones/{phone} {
+    // Google accounts by email: emails/{lower-case email} -> { uid, name }.
+    // The document id IS the email, so each email exists only once, and only
+    // the signed-in owner of that (Google-verified) email can claim it.
+    // Signed-in users may look up one email to add that person to a group.
+    match /emails/{email} {
       allow get: if signedIn();
       allow create: if signedIn()
-        && ownsNumber(phone)
+        && request.auth.token.get('email', '').lower() == email
         && request.resource.data.uid == request.auth.uid;
       allow update: if signedIn()
         && resource.data.uid == request.auth.uid

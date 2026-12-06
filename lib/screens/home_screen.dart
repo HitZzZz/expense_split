@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../services/ads.dart';
 import '../services/home_data.dart';
 import '../services/repo.dart';
 import 'account_screen.dart';
@@ -54,7 +55,9 @@ class _HomeScreenState extends State<HomeScreen> {
               onPressed: () => createGroup(context),
             )
           : null,
-      bottomNavigationBar: DecoratedBox(
+      bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
+        const BannerAdBox(),
+        DecoratedBox(
         decoration: BoxDecoration(
           border: Border(
               top: BorderSide(color: Theme.of(context).dividerTheme.color!)),
@@ -78,6 +81,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
+      ]),
     );
   }
 }

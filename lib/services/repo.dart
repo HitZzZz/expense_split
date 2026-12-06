@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import '../models/expense.dart';
 import '../models/group.dart';
@@ -88,63 +89,55 @@ class Repo {
   Future<void> renameGroup(String groupId, String name) =>
       _groups.doc(groupId).update({'name': name});
 
-  // ---------- auth: mobile number + password (free) ----------
+  // ---------- auth: Google Sign-In (free) ----------
   //
-  // Firebase Email/Password sign-in is free, so each mobile number is turned
-  // into a login id like "919876543210@phone.expensesplit.app". Firebase
-  // allows only one account per login id, which makes numbers unique.
+  // emails/{email} -> { uid, name } lets friends add you to a group by your
+  // Gmail address. Firebase allows one account per Google account.
 
-  static const _loginDomain = 'phone.expensesplit.app';
+  /// My Google account email, lower-case.
+  String? get myEmail => _auth.currentUser?.email?.toLowerCase();
 
-  static String loginIdFor(String e164) =>
-      '${e164.replaceAll('+', '')}@$_loginDomain';
-
-  /// My verified-at-signup number in E.164 form, e.g. "+919876543210".
-  String? get myPhone {
-    final user = _auth.currentUser;
-    if (user == null) return null;
-    if ((user.phoneNumber ?? '').isNotEmpty) return user.phoneNumber;
-    final email = user.email ?? '';
-    return email.endsWith('@$_loginDomain')
-        ? '+${email.split('@').first}'
-        : null;
-  }
-
-  /// Creates a new account. Throws [PhoneTakenException] if the number is
-  /// already registered.
-  Future<void> register(String phone, String password, String name) async {
+  /// Opens the Google account picker and signs in. Returns false if the user
+  /// closed the picker.
+  Future<bool> signInWithGoogle() async {
+    final provider = GoogleAuthProvider()
+      ..addScope('email')
+      ..setCustomParameters({'prompt': 'select_account'});
     try {
-      final cred = await _auth.createUserWithEmailAndPassword(
-          email: loginIdFor(phone), password: password);
-      await cred.user!.updateDisplayName(name);
-      await _db
-          .collection('phones')
-          .doc(phone)
-          .set({'uid': cred.user!.uid, 'name': name});
-      await cred.user!.reload();
+      final cred = kIsWeb
+          ? await _auth.signInWithPopup(provider)
+          : await _auth.signInWithProvider(provider);
+      final user = cred.user!;
+      await _saveProfile(user.uid, user.email, user.displayName);
+      return true;
     } on FirebaseAuthException catch (e) {
-      if (e.code == 'email-already-in-use') throw PhoneTakenException();
+      if (e.code == 'web-context-canceled' ||
+          e.code == 'popup-closed-by-user' ||
+          e.code == 'canceled' ||
+          e.code == 'cancelled-popup-request') {
+        return false;
+      }
       rethrow;
     }
   }
 
-  Future<void> signIn(String phone, String password) =>
-      _auth.signInWithEmailAndPassword(
-          email: loginIdFor(phone), password: password);
+  Future<void> _saveProfile(String uid, String? email, String? name) async {
+    if (email == null || email.isEmpty) return;
+    await _db.collection('emails').doc(email.toLowerCase()).set(
+        {'uid': uid, if ((name ?? '').isNotEmpty) 'name': name},
+        SetOptions(merge: true));
+  }
 
   Future<void> signOut() => _auth.signOut();
 
-  /// Updates my display name everywhere: auth profile, my phone-number
-  /// registration and each of my groups.
-  ///
-  /// phones/{number} is keyed by the verified number, so each number can
-  /// belong to only one account (also enforced in firestore.rules).
+  /// Updates my display name everywhere: auth profile, my email record and
+  /// each of my groups.
   Future<void> setMyName(String name) async {
     await _auth.currentUser!.updateDisplayName(name);
     final batch = _db.batch();
-    final phone = myPhone;
-    if (phone != null && phone.isNotEmpty) {
-      batch.set(_db.collection('phones').doc(phone), {'uid': uid, 'name': name},
+    final email = myEmail;
+    if (email != null && email.isNotEmpty) {
+      batch.set(_db.collection('emails').doc(email), {'uid': uid, 'name': name},
           SetOptions(merge: true));
     }
     final groups = await _groups.where('memberIds', arrayContains: uid).get();
@@ -155,16 +148,16 @@ class Repo {
     await _auth.currentUser!.reload();
   }
 
-  /// Adds a registered user to a group by their mobile number.
-  /// Returns their name.
-  Future<String> addMemberByPhone(String groupId, String phone) async {
-    final snap = await _db.collection('phones').doc(phone).get();
+  /// Adds a Hisaab user to a group by their Google email. Returns their name.
+  Future<String> addMemberByEmail(String groupId, String email) async {
+    final key = email.trim().toLowerCase();
+    final snap = await _db.collection('emails').doc(key).get();
     if (!snap.exists) {
-      throw Exception('No one has registered with this number yet. Ask them '
-          'to install the app, or add them as a member without the app.');
+      throw Exception('No one has signed in to Hisaab with this email yet. '
+          'Ask them to install the app, or add them without the app.');
     }
     final memberUid = snap.data()!['uid'] as String;
-    final name = snap.data()!['name'] as String? ?? phone;
+    final name = snap.data()!['name'] as String? ?? key.split('@').first;
     await _groups.doc(groupId).update({
       'memberIds': FieldValue.arrayUnion([memberUid]),
       'members.$memberUid': name,
@@ -214,10 +207,4 @@ class Repo {
   final _rng = Random.secure();
   String _randomCode([int length = 6]) => List.generate(
       length, (_) => _alphabet[_rng.nextInt(_alphabet.length)]).join();
-}
-
-class PhoneTakenException implements Exception {
-  @override
-  String toString() => 'This mobile number is already registered. '
-      'Please sign in instead.';
 }

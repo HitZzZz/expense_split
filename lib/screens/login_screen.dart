@@ -1,13 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
-import '../logic/phone.dart';
 import '../services/repo.dart';
 import '../widgets/common.dart';
 
-/// Free sign-in: mobile number + password. Each number can be registered
-/// only once; registering a taken number asks you to sign in instead.
+/// Free sign-in with a Google account. One tap, no passwords to remember.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -16,60 +15,17 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _ccCtrl = TextEditingController(text: '+91');
-  final _phoneCtrl = TextEditingController();
-  final _nameCtrl = TextEditingController();
-  final _passCtrl = TextEditingController();
-  final _pass2Ctrl = TextEditingController();
-
-  bool _register = false;
   bool _busy = false;
-  bool _showPass = false;
   String? _error;
 
-  @override
-  void dispose() {
-    for (final c in [_ccCtrl, _phoneCtrl, _nameCtrl, _passCtrl, _pass2Ctrl]) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    final phone = normalizePhone(_ccCtrl.text, _phoneCtrl.text);
-    final pass = _passCtrl.text;
-    final name = _nameCtrl.text.trim();
-    String? error;
-    if (phone == null) {
-      error = 'Enter a valid mobile number';
-    } else if (_register && name.isEmpty) {
-      error = 'Enter your name';
-    } else if (pass.length < 6) {
-      error = 'Password must be at least 6 characters';
-    } else if (_register && pass != _pass2Ctrl.text) {
-      error = 'Passwords don\'t match';
-    }
-    if (error != null) {
-      setState(() => _error = error);
-      return;
-    }
-
+  Future<void> _google() async {
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      if (_register) {
-        await Repo.instance.register(phone!, pass, name);
-      } else {
-        await Repo.instance.signIn(phone!, pass);
-      }
+      await Repo.instance.signInWithGoogle();
       // AuthGate switches to the home screen automatically.
-    } on PhoneTakenException catch (e) {
-      setState(() {
-        _register = false;
-        _error = e.toString();
-      });
     } on FirebaseAuthException catch (e) {
       setState(() => _error = _friendlyError(e));
     } catch (e) {
@@ -80,29 +36,21 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   String _friendlyError(FirebaseAuthException e) => switch (e.code) {
-        'invalid-credential' ||
-        'wrong-password' ||
-        'user-not-found' ||
-        'invalid-email' =>
-          'Wrong mobile number or password. New here? Tap "Create account".',
-        'weak-password' => 'Choose a stronger password (6+ characters).',
+        'network-request-failed' => 'No internet connection.',
         'too-many-requests' =>
           'Too many attempts. Please wait a few minutes and try again.',
-        'network-request-failed' => 'No internet connection.',
-        'operation-not-allowed' => 'Email/Password sign-in is turned off in '
-            'the Firebase console (Authentication → Sign-in method).',
+        'operation-not-allowed' => 'Google sign-in is turned off in the '
+            'Firebase console (Authentication → Sign-in method).',
+        'account-exists-with-different-credential' =>
+          'This email is already used with another sign-in method.',
         _ => e.message ?? 'Something went wrong (${e.code}).',
       };
-
-  void _toggleMode() => setState(() {
-        _register = !_register;
-        _error = null;
-      });
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       body: SafeArea(
@@ -111,155 +59,99 @@ class _LoginScreenState extends State<LoginScreen> {
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: AutofillGroup(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Center(child: AppLogo(size: 96)),
-                    const SizedBox(height: 14),
-                    Text('Hisaab',
-                        textAlign: TextAlign.center,
-                        style: text.titleMedium?.copyWith(
-                            color: scheme.primary,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.5)),
-                    const SizedBox(height: 18),
-                    Text(
-                      _register ? 'Create your account' : 'Welcome back',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Center(child: AppLogo(size: 104)),
+                  const SizedBox(height: 22),
+                  Text('Hisaab',
                       textAlign: TextAlign.center,
-                      style: text.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.w800),
+                      style: text.headlineMedium?.copyWith(
+                          fontWeight: FontWeight.w800, letterSpacing: -0.6)),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Split bills with friends.\nEveryone stays in sync, in real time.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        color: scheme.onSurfaceVariant, height: 1.4),
+                  ),
+                  const SizedBox(height: 36),
+                  for (final (icon, label) in const [
+                    (Icons.groups_2_outlined, 'Groups for trips, flats and dinners'),
+                    (Icons.sync_rounded, 'Realtime sync across every phone'),
+                    (Icons.handshake_outlined, 'Settle up in the fewest payments'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(children: [
+                        IconTile(icon: icon, color: scheme.primary, size: 38),
+                        const SizedBox(width: 14),
+                        Expanded(child: Text(label)),
+                      ]),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      _register
-                          ? 'One account per mobile number.'
-                          : 'Sign in with your mobile number.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: scheme.onSurfaceVariant),
+                  const SizedBox(height: 32),
+                  if (_error != null) ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: scheme.errorContainer,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(children: [
+                        Icon(Icons.error_outline,
+                            color: scheme.onErrorContainer, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(_error!,
+                              style:
+                                  TextStyle(color: scheme.onErrorContainer)),
+                        ),
+                      ]),
                     ),
-                    const SizedBox(height: 28),
-                    if (_register) ...[
-                      TextField(
-                        controller: _nameCtrl,
-                        textCapitalization: TextCapitalization.words,
-                        autofillHints: const [AutofillHints.name],
-                        decoration: const InputDecoration(
-                            hintText: 'Your name',
-                            prefixIcon: Icon(Icons.person_outline)),
+                    const SizedBox(height: 16),
+                  ],
+                  SizedBox(
+                    height: 56,
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor:
+                            dark ? const Color(0xFF1F1F1F) : Colors.white,
+                        foregroundColor:
+                            dark ? Colors.white : const Color(0xFF1F1F1F),
+                        side: BorderSide(
+                            color: dark
+                                ? const Color(0xFF3C4043)
+                                : const Color(0xFFDADCE0)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16)),
+                        textStyle: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w600),
                       ),
-                      const SizedBox(height: 12),
-                    ],
-                    Row(children: [
-                      SizedBox(
-                        width: 84,
-                        child: TextField(
-                          controller: _ccCtrl,
-                          keyboardType: TextInputType.phone,
-                          textAlign: TextAlign.center,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.allow(RegExp(r'[+0-9]'))
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TextField(
-                          controller: _phoneCtrl,
-                          keyboardType: TextInputType.phone,
-                          autofillHints: const [
-                            AutofillHints.telephoneNumberNational
-                          ],
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                            LengthLimitingTextInputFormatter(12),
-                          ],
-                          decoration: const InputDecoration(
-                              hintText: 'Mobile number',
-                              prefixIcon: Icon(Icons.phone_iphone_rounded)),
-                        ),
-                      ),
-                    ]),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _passCtrl,
-                      obscureText: !_showPass,
-                      autofillHints: [
-                        _register
-                            ? AutofillHints.newPassword
-                            : AutofillHints.password
-                      ],
-                      decoration: InputDecoration(
-                        hintText: 'Password',
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        suffixIcon: IconButton(
-                          icon: Icon(_showPass
-                              ? Icons.visibility_off_outlined
-                              : Icons.visibility_outlined),
-                          onPressed: () =>
-                              setState(() => _showPass = !_showPass),
-                        ),
-                      ),
-                      onSubmitted: (_) => _register ? null : _submit(),
-                    ),
-                    if (_register) ...[
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: _pass2Ctrl,
-                        obscureText: !_showPass,
-                        decoration: const InputDecoration(
-                            hintText: 'Confirm password',
-                            prefixIcon: Icon(Icons.lock_outline)),
-                        onSubmitted: (_) => _submit(),
-                      ),
-                    ],
-                    if (_error != null) ...[
-                      const SizedBox(height: 16),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: scheme.errorContainer,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(children: [
-                          Icon(Icons.error_outline,
-                              color: scheme.onErrorContainer, size: 20),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(_error!,
-                                style: TextStyle(
-                                    color: scheme.onErrorContainer)),
-                          ),
-                        ]),
-                      ),
-                    ],
-                    const SizedBox(height: 20),
-                    FilledButton(
-                      onPressed: _busy ? null : _submit,
+                      onPressed: _busy ? null : _google,
                       child: _busy
                           ? const SizedBox(
                               width: 22,
                               height: 22,
-                              child: CircularProgressIndicator(
-                                  strokeWidth: 2.5, color: Colors.white))
-                          : Text(_register ? 'Create account' : 'Sign in'),
+                              child:
+                                  CircularProgressIndicator(strokeWidth: 2.5))
+                          : const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                GoogleLogo(size: 22),
+                                SizedBox(width: 12),
+                                Text('Continue with Google'),
+                              ],
+                            ),
                     ),
-                    const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(_register
-                            ? 'Already registered?'
-                            : 'New to Hisaab?'),
-                        TextButton(
-                          onPressed: _busy ? null : _toggleMode,
-                          child:
-                              Text(_register ? 'Sign in' : 'Create account'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Free. We only use your name and email so friends can add you.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        color: scheme.onSurfaceVariant, fontSize: 12.5),
+                  ),
+                ],
               ),
             ),
           ),
@@ -267,4 +159,41 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
+}
+
+/// The multicolour Google "G", drawn so no image asset is needed.
+class GoogleLogo extends StatelessWidget {
+  const GoogleLogo({super.key, this.size = 24});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: Size.square(size), painter: _GPainter());
+}
+
+class _GPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    final stroke = s * 0.2;
+    final rect = Rect.fromLTWH(
+        stroke / 2, stroke / 2, s - stroke, s - stroke);
+    Paint p(Color c) => Paint()
+      ..color = c
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke;
+    double deg(double d) => d * math.pi / 180;
+    // Arcs clockwise from the right-hand bar (0° = 3 o'clock).
+    canvas.drawArc(rect, deg(-40), deg(-90), false, p(const Color(0xFFEA4335)));
+    canvas.drawArc(rect, deg(-130), deg(-90), false, p(const Color(0xFFFBBC05)));
+    canvas.drawArc(rect, deg(140), deg(-95), false, p(const Color(0xFF34A853)));
+    canvas.drawArc(rect, deg(45), deg(-45), false, p(const Color(0xFF4285F4)));
+    // The horizontal bar.
+    canvas.drawRect(
+        Rect.fromLTWH(s / 2, s / 2 - stroke / 2, s / 2, stroke),
+        Paint()..color = const Color(0xFF4285F4));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

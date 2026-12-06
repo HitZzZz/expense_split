@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'firebase_options.dart';
+import 'services/ads.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/name_screen.dart';
@@ -18,6 +19,7 @@ Future<void> main() async {
   FirebaseFirestore.instance.settings =
       const Settings(persistenceEnabled: true);
   await ThemeController.load();
+  Ads.init(); // AdMob; not awaited so start-up stays fast
   // Draw behind the status and navigation bars (edge-to-edge).
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   runApp(const HisaabApp());

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../logic/phone.dart';
 import '../services/repo.dart';
 import '../widgets/common.dart';
 
@@ -36,7 +35,7 @@ class _NameScreenState extends State<NameScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final phone = Repo.instance.myPhone;
+    final email = Repo.instance.myEmail;
     return Scaffold(
       appBar: AppBar(
         title: Text(_editing ? 'Edit name' : ''),
@@ -71,7 +70,7 @@ class _NameScreenState extends State<NameScreen> {
             const SizedBox(height: 8),
             Text(
               'Your name is shown to people in your groups'
-              '${phone == null ? '' : ' along with ${prettyPhone(phone)}'}.',
+              '${email == null ? '' : ' along with $email'}.',
               textAlign: TextAlign.center,
               style: TextStyle(color: scheme.onSurfaceVariant, height: 1.4),
             ),

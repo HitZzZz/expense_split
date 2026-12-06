@@ -17,6 +17,7 @@
 - [Tech stack](#tech-stack)
 - [Getting started](#getting-started)
 - [Firebase setup](#firebase-setup-one-time)
+- [AdMob setup](#admob-setup)
 - [Project layout](#project-layout)
 - [Data model and security](#data-model-and-security)
 - [Progress log](#progress-log)
@@ -26,18 +27,18 @@
 ## Features
 
 **Accounts**
-- Sign up and sign in with a **mobile number and password**. No SMS is sent,
-  so this works on Firebase's free plan.
-- **One account per mobile number.** Registering a number that is already
-  taken shows *"This mobile number is already registered. Please sign in
-  instead."*
-- Works on any device; sign in with the same number to get your groups back.
+- **Sign in with Google** in one tap. There are no passwords to remember,
+  and it's free on Firebase's Spark plan.
+- One Hisaab account per Google account. Your name comes from Google and can
+  be changed in Account → Edit name.
+- Works on any device; sign in with the same Google account to get your
+  groups back.
 
 **Groups**
 - Create a group (trip, flat, dinner…) and pick a currency: ₹, $, € or £.
 - Invite friends with a **6-letter join code**, or copy a ready-made invite
   message for WhatsApp/SMS.
-- **Add a registered user by mobile number.**
+- **Add a Hisaab user by their Gmail address.**
 - Add people who don't use the app as **guests**, so they can still be part
   of splits.
 
@@ -66,11 +67,19 @@
 - Bottom navigation: **Groups**, **Activity**, **Account**.
 - Custom **Hisaab app icon** on Android (adaptive icon), iOS and web.
 
+**Ads**
+- **Google AdMob** banner at the bottom of the home screen and the group
+  screen (Android and iOS only; there are no ads on web).
+- Banners fit the screen width and take no space until an ad loads, so the
+  app still works offline.
+- For now the app uses Google's **test ad IDs**, which show a "Test Ad"
+  label. See [AdMob setup](#admob-setup) to earn real revenue.
+
 ## Screens
 
 | Screen | What it shows |
 | --- | --- |
-| Login | Sign in or create an account with mobile number + password |
+| Login | Continue with Google |
 | Groups (home) | Overall balance card, your groups with your balance in each |
 | Group | Total spent, your share, members; Expenses and Balances tabs |
 | Add / edit expense | Amount, description, category, who paid, how to split |
@@ -83,8 +92,9 @@
 | --- | --- |
 | App | Flutter 3.24 (Dart 3.5), Material 3 |
 | Database | Cloud Firestore (realtime listeners, offline cache) |
-| Sign-in | Firebase Authentication (Email/Password, with the mobile number as the login id) |
-| Packages | `firebase_core`, `firebase_auth`, `cloud_firestore`, `google_fonts`, `shared_preferences`, `url_launcher` |
+| Sign-in | Firebase Authentication with the Google provider |
+| Ads | Google AdMob adaptive banners |
+| Packages | `firebase_core`, `firebase_auth`, `cloud_firestore`, `google_mobile_ads`, `google_fonts`, `shared_preferences`, `url_launcher` |
 | Dev tools | `flutter_launcher_icons`, `flutter_lints`, `flutter_test` |
 | Firebase cost | Free Spark plan: 1 GiB storage, 50k reads and 20k writes per day |
 
@@ -106,8 +116,8 @@ Run the tests:
 ```powershell
 flutter test
 ```
-They cover equal splitting, balances, settle-up suggestions, money parsing,
-phone-number checks and category guessing.
+They cover equal splitting, balances, settle-up suggestions, money parsing
+and category guessing.
 
 Regenerate the app icons after changing the logo in `assets/icon/`:
 ```powershell
@@ -120,7 +130,9 @@ The repository is already connected to the Firebase project
 `expense-split-2b4e`. To use **your own** project instead:
 
 1. Create a project at <https://console.firebase.google.com>.
-2. **Authentication → Sign-in method → Email/Password → Enable.**
+2. **Authentication → Sign-in method → Google → Enable.** Then add your
+   debug SHA-1 under Project settings → Your apps → Android. To get it, run
+   `./gradlew signingReport` in the `android` folder.
 3. **Firestore Database → Create database**, production mode, a location near
    you (e.g. `asia-south1` Mumbai).
 4. Publish the security rules:
@@ -139,6 +151,23 @@ The repository is already connected to the Firebase project
    `android/app/google-services.json`. If `flutterfire` isn't found, add
    `%LOCALAPPDATA%\Pub\Cache\bin` to your PATH.
 
+## AdMob setup
+
+The app ships with Google's **test** IDs, which are safe to use while
+developing. Never tap your own real ads: AdMob can suspend accounts for it.
+
+To show real ads:
+1. Create an account at <https://admob.google.com>, add the app (Android,
+   and iOS if needed) and create a **Banner** ad unit.
+2. Put the **app ID** (it contains `~`) in
+   `android/app/src/main/AndroidManifest.xml`
+   (`com.google.android.gms.ads.APPLICATION_ID`) and in
+   `ios/Runner/Info.plist` (`GADApplicationIdentifier`).
+3. Put the **banner ad unit IDs** (they contain `/`) in
+   [`lib/services/ads.dart`](lib/services/ads.dart).
+4. Before publishing on the Play Store, add a privacy policy. EU and UK
+   users also need a consent message (AdMob → Privacy & messaging).
+
 ## Project layout
 
 ```
@@ -152,13 +181,13 @@ lib/
   logic/
     balances.dart              net balances, settle-up, equal split
     money.dart                 format / parse amounts
-    phone.dart                 mobile number checks and formatting
     categories.dart            expense categories and auto-guessing
   services/
-    repo.dart                  all Firebase reads/writes and sign-in
+    repo.dart                  all Firebase reads/writes and Google sign-in
+    ads.dart                   AdMob IDs and the banner widget
     home_data.dart             live data shared by the Groups and Activity tabs
   screens/
-    login_screen.dart          sign in / create account
+    login_screen.dart          Continue with Google
     name_screen.dart           set or change your name
     home_screen.dart           bottom navigation shell
     groups_screen.dart         home tab: balance card, groups, create/join
@@ -175,7 +204,7 @@ firestore.rules                database security rules
 ## Data model and security
 
 ```
-phones/{+919876543210}           { uid, name }          one document per registered number
+emails/{you@gmail.com}           { uid, name }          one document per Google account
 joinCodes/{CODE}                 { groupId, createdBy }
 groups/{groupId}                 { name, currency, joinCode, createdBy,
                                    memberIds[], members{id: name} }
@@ -186,8 +215,8 @@ groups/{groupId}/expenses/{id}   { title, amount, paidBy, shares{id: amount},
 The [security rules](firestore.rules) make sure that:
 - only members of a group can read or change it and its expenses;
 - someone who isn't a member can only add **themselves**, using a join code;
-- a phone-number record can only be created by the account registered with
-  that number, and each number can exist only once.
+- only the signed-in owner of a Google account can create its email
+  record, and each email can exist only once.
 
 ## Progress log
 
@@ -200,13 +229,17 @@ The [security rules](firestore.rules) make sure that:
 | 5. Modern UI + dark mode | Inter font, full light/dark themes with a saved System/Light/Dark choice, bottom navigation, Activity feed, Account tab, animations and haptics. |
 | 6. Git | Repository created and pushed to GitHub. |
 | 7. Hisaab branding | Renamed the app to **Hisaab** on every platform, new logo as the app icon (adaptive on Android), logo on the login screen, About card with a GitHub link. |
+| 8. Google sign-in + ads | Replaced mobile number + password with **Sign in with Google** (Firebase's Google provider, no extra package). Members are now added by Gmail address (`emails/{email}` in Firestore, with matching rules). Added **AdMob** adaptive banners using test IDs. |
 
 ## Known limitations
 
-- **Numbers aren't verified by SMS.** Whoever registers a number first owns
-  it. Adding SMS OTP needs the Firebase Blaze plan (paid per SMS).
-- **No "forgot password" yet.** A password can be reset or the account
-  deleted from the Firebase console (Authentication → Users).
+- **Old mobile-number accounts don't carry over** to Google sign-in. Sign in
+  with Google and re-join your groups with their join codes. Old users can be
+  removed in the Firebase console (Authentication → Users).
+- **Release builds need their own SHA-1.** For Google sign-in to work in a
+  signed Play Store build, add the release SHA-1 (and the Play App Signing
+  SHA-1) in Firebase project settings.
+- Ads use **test IDs** until real AdMob IDs are added.
 - Group members' names are copied into each group, so a renamed user updates
   only the groups they're currently in.
 - The internal Android package id is still `com.expensesplit.expense_split`,
@@ -214,7 +247,7 @@ The [security rules](firestore.rules) make sure that:
 
 ## Ideas for next steps
 
-- Password reset (e.g. via a recovery email or admin flow)
+- Real AdMob IDs and a consent (UMP) message for release
 - Receipts: attach a photo to an expense
 - Split by percentage or shares
 - Monthly summary and charts per category

@@ -4,9 +4,9 @@ import 'package:flutter/services.dart';
 import '../logic/balances.dart';
 import '../logic/categories.dart';
 import '../logic/money.dart';
-import '../logic/phone.dart';
 import '../models/expense.dart';
 import '../models/group.dart';
+import '../services/ads.dart';
 import '../services/repo.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -128,6 +128,7 @@ class GroupScreen extends StatelessWidget {
                         builder: (_) => AddExpenseScreen(group: group)),
                   ),
                 ),
+                bottomNavigationBar: const BannerAdBox(padBottom: true),
               ),
             );
           },
@@ -622,10 +623,10 @@ void showInvite(BuildContext context, Group group) {
           TextButton.icon(
             onPressed: () {
               Navigator.pop(sheet);
-              _addByPhone(context, group);
+              _addByEmail(context, group);
             },
-            icon: const Icon(Icons.phone_iphone_rounded),
-            label: const Text('Add a registered user by mobile number'),
+            icon: const Icon(Icons.alternate_email_rounded),
+            label: const Text('Add a Hisaab user by email'),
           ),
         ]),
       ),
@@ -665,10 +666,10 @@ void showMembers(BuildContext context, Group group) {
             const SizedBox(height: 8),
             Divider(color: context.colors.border),
             const SizedBox(height: 8),
-            _sheetAction(context, Icons.phone_iphone_rounded,
-                'Add by mobile number', 'For people who use the app', () {
+            _sheetAction(context, Icons.alternate_email_rounded,
+                'Add by email', 'For people who use the app', () {
               Navigator.pop(sheet);
-              _addByPhone(context, group);
+              _addByEmail(context, group);
             }),
             _sheetAction(context, Icons.person_add_alt_outlined,
                 'Add without the app', 'Just a name — you track for them',
@@ -702,24 +703,21 @@ Widget _sheetAction(BuildContext context, IconData icon, String title,
       onTap: onTap,
     );
 
-Future<void> _addByPhone(BuildContext context, Group group) async {
+Future<void> _addByEmail(BuildContext context, Group group) async {
   final input = await askText(context,
-      title: 'Add by mobile number',
-      label: 'Mobile number',
-      prefix: '+91 ',
+      title: 'Add by email',
+      label: 'Gmail address',
       confirmText: 'Add',
-      keyboard: TextInputType.phone);
+      keyboard: TextInputType.emailAddress);
   if (input == null) return;
-  final phone = input.trim().startsWith('+')
-      ? '+${input.replaceAll(RegExp(r'[^0-9]'), '')}'
-      : normalizePhone('+91', input);
-  if (phone == null) {
-    showMessage('That mobile number is not valid',
+  final email = input.trim().toLowerCase();
+  if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+    showMessage('That email address is not valid',
         icon: Icons.error_outline_rounded);
     return;
   }
   try {
-    final name = await Repo.instance.addMemberByPhone(group.id, phone);
+    final name = await Repo.instance.addMemberByEmail(group.id, email);
     showMessage('$name added to ${group.name}',
         icon: Icons.check_circle_rounded);
   } catch (e) {

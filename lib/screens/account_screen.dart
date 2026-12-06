@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../logic/phone.dart';
 import '../services/repo.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -15,7 +14,7 @@ class AccountTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final repo = Repo.instance;
-    final phone = repo.myPhone;
+    final email = repo.myEmail;
     final c = context.colors;
     return SafeArea(
       bottom: false,
@@ -39,11 +38,11 @@ class AccountTab extends StatelessWidget {
                           style: context.text.titleLarge?.copyWith(
                               fontWeight: FontWeight.w800,
                               letterSpacing: -0.4)),
-                      if (phone != null) ...[
+                      if (email != null) ...[
                         const SizedBox(height: 6),
                         Pill(
-                            text: prettyPhone(phone),
-                            icon: Icons.phone_iphone_rounded),
+                            text: email,
+                            icon: Icons.mail_outline_rounded),
                       ],
                     ],
                   ),
@@ -111,8 +110,8 @@ class AccountTab extends StatelessWidget {
                 onTap: () async {
                   if (await confirm(context,
                       title: 'Sign out?',
-                      message: 'Sign in again with your mobile number and '
-                          'password to get your groups back.',
+                      message: 'Sign in again with the same Google account '
+                          'to get your groups back.',
                       confirmText: 'Sign out',
                       destructive: true)) {
                     await repo.signOut();
